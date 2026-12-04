@@ -52,11 +52,23 @@ RUN cd /opt/mautic/docroot/plugins/GrapesJsBuilderBundle && \
         rm -rf node_modules .parcel-cache; \
     fi
 
+# CKEditor 5 at least this version: Mautic 7.2.3 still locks 48.4.0, and 48.5.1 fixes two
+# XSS advisories (GHSA-v6mg-96c6-gmpq, GHSA-rh54-vffm-5fvp). A lock already at or above it is
+# left alone. An empty CKEDITOR_VERSION keeps Mautic's lock (needed for 7.0.x, which is on
+# CKEditor 47). See common/build/ckeditor.js.
+ARG CKEDITOR_VERSION=48.5.3
+ARG CKEDITOR_FLOOR=48.5.1
+
 # Generate the core assets while the frontend build dependencies are available.
 # Keep only the libraries needed at runtime when copying to the final image.
-RUN cd /opt/mautic && \
+# The CKEditor raise runs before `npm install`, whose postinstall bundles the editor, and
+# the check runs before the prune, because it reads the installed packages.
+RUN --mount=type=bind,source=common/build/ckeditor.js,target=/tmp/ckeditor.js \
+    cd /opt/mautic && \
+    if [ -n "$CKEDITOR_VERSION" ]; then node /tmp/ckeditor.js raise "$CKEDITOR_VERSION"; fi && \
     npm install && \
     php bin/console mautic:assets:generate && \
+    if [ -n "$CKEDITOR_VERSION" ]; then node /tmp/ckeditor.js check "$CKEDITOR_FLOOR"; fi && \
     rm -rf var/cache/js && \
     find node_modules -mindepth 1 -maxdepth 1 -not \( -name 'jquery' -or -name 'vimeo-froogaloop2' \) | xargs rm -rf
 

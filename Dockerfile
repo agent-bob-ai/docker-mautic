@@ -60,17 +60,18 @@ ARG CKEDITOR_VERSION=48.5.3
 ARG CKEDITOR_FLOOR=48.5.1
 
 # Generate the core assets while the frontend build dependencies are available.
-# Keep only the libraries needed at runtime when copying to the final image.
-# The CKEditor raise runs before `npm install`, whose postinstall bundles the editor, and
-# the check runs before the prune, because it reads the installed packages.
+# The CKEditor raise runs before `npm install`, whose postinstall bundles the editor.
+#
+# Fork change: node_modules is kept whole (upstream keeps only jquery and vimeo-froogaloop2).
+# Images built on this one, such as Releases that add plugins, rerun mautic:assets:generate,
+# which reads library files (jquery-ui and others) from node_modules. It needs no Node.
 RUN --mount=type=bind,source=common/build/ckeditor.js,target=/tmp/ckeditor.js \
     cd /opt/mautic && \
     if [ -n "$CKEDITOR_VERSION" ]; then node /tmp/ckeditor.js raise "$CKEDITOR_VERSION"; fi && \
     npm install && \
     php bin/console mautic:assets:generate && \
     if [ -n "$CKEDITOR_VERSION" ]; then node /tmp/ckeditor.js check "$CKEDITOR_FLOOR"; fi && \
-    rm -rf var/cache/js && \
-    find node_modules -mindepth 1 -maxdepth 1 -not \( -name 'jquery' -or -name 'vimeo-froogaloop2' \) | xargs rm -rf
+    rm -rf var/cache/js
 
 FROM php:${BASE_TAG}
 

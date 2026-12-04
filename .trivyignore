@@ -17,3 +17,13 @@ CVE-2024-24790
 # Temporary ignore for esbuild's golang crypto/tls vulnerability
 # Issue: Unexpected session resumption in crypto/tls
 CVE-2025-68121
+
+# Fork change (node_modules kept whole, see Dockerfile): build tooling that only runs
+# while the image is built. The runtime image has no Node, so nothing can run these,
+# and node_modules is outside docroot, so it is never served. Revisit when Mautic's
+# package-lock moves past these versions.
+# simple-git 3.36.0 and @simple-git/argv-parser 1.1.1, via @ckeditor/ckeditor5-dev-utils
+CVE-2026-102828
+CVE-2026-102829
+# cross-spawn 7.0.6, via execa, patch-package and webpack-cli. Windows only.
+CVE-2026-137199
